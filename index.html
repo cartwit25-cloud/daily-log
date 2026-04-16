@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日工作記錄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --border: #E2DDD6;
+    --border-light: #EDE9E3;
+    --text: #1A1917;
+    --text-2: #6B6760;
+    --text-3: #A8A49E;
+    --accent: #2D5BE3;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Noto Sans TC', sans-serif;
+    --r: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: var(--sans); color: var(--text); min-height: 100vh; }
+
+  .top-bar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(247,245,240,0.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .top-bar h1 { font-size: 15px; font-weight: 500; letter-spacing: 0.02em; }
+  .top-date { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
+
+  .container { max-width: 760px; margin: 0 auto; padding: 28px 20px 80px; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 28px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 10px; text-align: center; transition: transform 0.15s; }
+  .kpi:hover { transform: translateY(-2px); }
+  .kpi-n { font-family: var(--mono); font-size: 28px; font-weight: 500; line-height: 1; }
+  .kpi-l { font-size: 10px; color: var(--text-2); margin-top: 5px; letter-spacing: 0.05em; font-weight: 500; }
+  .kpi.c-dl .kpi-n { color: #C2410C; }
+  .kpi.c-pa .kpi-n { color: #1D4ED8; }
+  .kpi.c-af .kpi-n { color: #15803D; }
+  .kpi.c-pc .kpi-n { color: #7C3AED; }
+  .kpi.c-car .kpi-n { color: #B45309; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 10px; overflow: hidden; }
+  .card-head {
+    display: flex; align-items: center; gap: 10px; padding: 14px 18px;
+    cursor: pointer; user-select: none; transition: background 0.1s;
+    border-bottom: 1px solid transparent;
+  }
+  .card-head:hover { background: #FAFAF8; }
+  .card-head.open { border-bottom-color: var(--border-light); }
+  .tag {
+    font-size: 10px; font-weight: 500; padding: 3px 9px; border-radius: 99px;
+    letter-spacing: 0.04em; font-family: var(--mono);
+  }
+  .tag-new { background: #DBEAFE; color: #1E40AF; }
+  .tag-dl  { background: #FFEDD5; color: #9A3412; }
+  .tag-pa  { background: #DBEAFE; color: #1E40AF; }
+  .tag-af  { background: #DCFCE7; color: #166534; }
+  .tag-pc  { background: #EDE9FE; color: #5B21B6; }
+  .tag-car { background: #FEF3C7; color: #92400E; }
+  .tag-todo{ background: #ECFDF5; color: #065F46; }
+  .tag-miss{ background: #FEF2F2; color: #991B1B; }
+  .tag-learn{background: #F5F3FF; color: #4C1D95; }
+
+  .card-title { font-size: 14px; font-weight: 500; flex: 1; }
+  .card-cnt { font-size: 12px; color: var(--text-3); font-family: var(--mono); }
+  .chevron { font-size: 10px; color: var(--text-3); transition: transform 0.2s; }
+  .chevron.open { transform: rotate(90deg); }
+
+  .card-body { padding: 16px 18px; display: none; }
+  .card-body.open { display: block; }
+
+  .count-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .count-label { font-size: 12px; color: var(--text-2); min-width: 36px; }
+  .num-input {
+    width: 64px; padding: 5px 8px; font-size: 14px; font-family: var(--mono);
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text); text-align: center;
+  }
+  .num-input:focus { outline: none; border-color: var(--accent); }
+
+  .col-hd { display: grid; grid-template-columns: 1fr 2fr 28px; gap: 8px; margin-bottom: 6px; padding: 0 2px; }
+  .col-hd span { font-size: 10px; color: var(--text-3); letter-spacing: 0.05em; font-family: var(--mono); }
+
+  .p-row { display: grid; grid-template-columns: 1fr 2fr 28px; gap: 8px; margin-bottom: 6px; align-items: start; }
+  .p-row input, .p-row textarea {
+    font-size: 13px; padding: 7px 10px;
+    border: 1px solid var(--border-light); border-radius: 8px;
+    background: var(--bg); color: var(--text); width: 100%;
+    font-family: var(--sans); resize: none; overflow: hidden; transition: border-color 0.15s;
+  }
+  .p-row input:focus, .p-row textarea:focus { outline: none; border-color: var(--accent); }
+
+  .btn-rm {
+    width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border);
+    background: transparent; color: var(--text-3); cursor: pointer; font-size: 14px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 4px; transition: all 0.15s;
+  }
+  .btn-rm:hover { background: #FEF2F2; color: #DC2626; border-color: #FECACA; }
+
+  .btn-add {
+    margin-top: 10px; font-size: 12px; color: var(--accent); background: transparent;
+    border: 1px dashed #93C5FD; border-radius: 8px; padding: 6px 14px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--sans); transition: background 0.15s;
+  }
+  .btn-add:hover { background: #EFF6FF; }
+
+  .todo-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .todo-row input[type=checkbox] { width: 15px; height: 15px; accent-color: #15803D; cursor: pointer; flex-shrink: 0; }
+  .todo-text {
+    font-size: 13px; padding: 7px 10px; border: 1px solid var(--border-light); border-radius: 8px;
+    background: var(--bg); color: var(--text); font-family: var(--sans); width: 100%; transition: border-color 0.15s;
+  }
+  .todo-text:focus { outline: none; border-color: #15803D; }
+  .todo-row.done .todo-text { color: var(--text-3); text-decoration: line-through; }
+
+  textarea.full {
+    width: 100%; font-size: 13px; padding: 10px; border: 1px solid var(--border-light);
+    border-radius: 8px; background: var(--bg); color: var(--text);
+    font-family: var(--sans); resize: vertical; min-height: 80px; line-height: 1.7; transition: border-color 0.15s;
+  }
+  textarea.full:focus { outline: none; border-color: var(--accent); }
+
+  .footer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(247,245,240,0.95); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border); padding: 14px 24px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .btn-primary {
+    background: var(--text); color: var(--bg); border: none;
+    padding: 10px 22px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    cursor: pointer; font-family: var(--sans); transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.8; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-ghost {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text); padding: 10px 18px; border-radius: 8px;
+    font-size: 13px; cursor: pointer; font-family: var(--sans); transition: background 0.15s;
+  }
+  .btn-ghost:hover { background: var(--border-light); }
+
+  .url-wrap { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .url-label { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+  .url-input {
+    font-size: 11px; padding: 6px 10px; border: 1px solid var(--border);
+    border-radius: 8px; background: var(--surface); color: var(--text);
+    font-family: var(--mono); width: 260px;
+  }
+  .url-input:focus { outline: none; border-color: var(--accent); }
+
+  .toast {
+    position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+    padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; white-space: nowrap; z-index: 999;
+  }
+  .toast.ok  { background: #DCFCE7; color: #14532D; border: 1px solid #BBF7D0; }
+  .toast.err { background: #FEF2F2; color: #7F1D1D; border: 1px solid #FECACA; }
+  .toast.info{ background: #DBEAFE; color: #1E3A8A; border: 1px solid #BFDBFE; }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 600px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+    .url-wrap { display: none; }
+    .footer { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <h1>每日工作記錄</h1>
+  <span class="top-date" id="dateStr"></span>
+</div>
+
+<div class="container">
+
+  <div class="kpi-row">
+    <div class="kpi c-dl"><div class="kpi-n" id="s-dl">0</div><div class="kpi-l">定聯</div></div>
+    <div class="kpi c-pa"><div class="kpi-n" id="s-pa">0</div><div class="kpi-l">PA 約訪</div></div>
+    <div class="kpi c-af"><div class="kpi-n" id="s-af">0</div><div class="kpi-l">AF 面談</div></div>
+    <div class="kpi c-pc"><div class="kpi-n" id="s-pc">0</div><div class="kpi-l">PC 建議書</div></div>
+    <div class="kpi c-car"><div class="kpi-n" id="s-car">0</div><div class="kpi-l">車險續保</div></div>
+  </div>
+
+  <!-- 新名單 -->
+  <div class="card" id="sec-new">
+    <div class="card-head open" onclick="toggle('new')">
+      <span class="tag tag-new">NEW</span>
+      <span class="card-title">今日新名單</span>
+      <span class="card-cnt" id="cnt-new">0 筆</span>
+      <span class="chevron open" id="chv-new">▶</span>
+    </div>
+    <div class="card-body open" id="body-new">
+      <div class="col-hd"><span>姓名</span><span>來源 / 備註</span><span></span></div>
+      <div id="list-new"></div>
+      <button class="btn-add" onclick="addRow('new')">＋ 新增名單</button>
+    </div>
+  </div>
+
+  <!-- 定聯 -->
+  <div class="card" id="sec-dl">
+    <div class="card-head open" onclick="toggle('dl')">
+      <span class="tag tag-dl">定聯</span>
+      <span class="card-title">今日定聯</span>
+      <span class="card-cnt" id="cnt-dl">0 人</span>
+      <span class="chevron open" id="chv-dl">▶</span>
+    </div>
+    <div class="card-body open" id="body-dl">
+      <div class="count-row"><span class="count-label">人數</span><input type="number" class="num-input" id="c-dl" min="0" value="0" oninput="syncRows('dl',this.value)"></div>
+      <div class="col-hd"><span>姓名</span><span>議題</span><span></span></div>
+      <div id="list-dl"></div>
+      <button class="btn-add" onclick="addRow('dl')">＋ 新增</button>
+    </div>
+  </div>
+
+  <!-- PA -->
+  <div class="card" id="sec-pa">
+    <div class="card-head open" onclick="toggle('pa')">
+      <span class="tag tag-pa">PA 約訪</span>
+      <span class="card-title">今日 PA</span>
+      <span class="card-cnt" id="cnt-pa">0 人</span>
+      <span class="chevron open" id="chv-pa">▶</span>
+    </div>
+    <div class="card-body open" id="body-pa">
+      <div class="count-row"><span class="count-label">人數</span><input type="number" class="num-input" id="c-pa" min="0" value="0" oninput="syncRows('pa',this.value)"></div>
+      <div class="col-hd"><span>姓名</span><span>議題</span><span></span></div>
+      <div id="list-pa"></div>
+      <button class="btn-add" onclick="addRow('pa')">＋ 新增</button>
+    </div>
+  </div>
+
+  <!-- AF -->
+  <div class="card" id="sec-af">
+    <div class="card-head open" onclick="toggle('af')">
+      <span class="tag tag-af">AF 面談</span>
+      <span class="card-title">今日 AF</span>
+      <span class="card-cnt" id="cnt-af">0 人</span>
+      <span class="chevron open" id="chv-af">▶</span>
+    </div>
+    <div class="card-body open" id="body-af">
+      <div class="count-row"><span class="count-label">人數</span><input type="number" class="num-input" id="c-af" min="0" value="0" oninput="syncRows('af',this.value)"></div>
+      <div class="col-hd"><span>姓名</span><span>議題</span><span></span></div>
+      <div id="list-af"></div>
+      <button class="btn-add" onclick="addRow('af')">＋ 新增</button>
+    </div>
+  </div>
+
+  <!-- PC -->
+  <div class="card" id="sec-pc">
+    <div class="card-head open" onclick="toggle('pc')">
+      <span class="tag tag-pc">PC 建議書</span>
+      <span class="card-title">今日 PC</span>
+      <span class="card-cnt" id="cnt-pc">0 人</span>
+      <span class="chevron open" id="chv-pc">▶</span>
+    </div>
+    <div class="card-body open" id="body-pc">
+      <div class="count-row"><span class="count-label">人數</span><input type="number" class="num-input" id="c-pc" min="0" value="0" oninput="syncRows('pc',this.value)"></div>
+      <div class="col-hd"><span>姓名</span><span>議題</span><span></span></div>
+      <div id="list-pc"></div>
+      <button class="btn-add" onclick="addRow('pc')">＋ 新增</button>
+    </div>
+  </div>
+
+  <!-- 車險 -->
+  <div class="card" id="sec-car">
+    <div class="card-head open" onclick="toggle('car')">
+      <span class="tag tag-car">車險</span>
+      <span class="card-title">車險續保</span>
+      <span class="card-cnt" id="cnt-car">0 人</span>
+      <span class="chevron open" id="chv-car">▶</span>
+    </div>
+    <div class="card-body open" id="body-car">
+      <div class="count-row"><span class="count-label">人數</span><input type="number" class="num-input" id="c-car" min="0" value="0" oninput="syncRows('car',this.value)"></div>
+      <div class="col-hd"><span>姓名</span><span>議題</span><span></span></div>
+      <div id="list-car"></div>
+      <button class="btn-add" onclick="addRow('car')">＋ 新增</button>
+    </div>
+  </div>
+
+  <!-- 待辦 -->
+  <div class="card" id="sec-todo">
+    <div class="card-head open" onclick="toggle('todo')">
+      <span class="tag tag-todo">待辦</span>
+      <span class="card-title">今日待辦</span>
+      <span class="card-cnt" id="cnt-todo">0 項</span>
+      <span class="chevron open" id="chv-todo">▶</span>
+    </div>
+    <div class="card-body open" id="body-todo">
+      <div id="list-todo"></div>
+      <button class="btn-add" onclick="addTodo()">＋ 新增待辦</button>
+    </div>
+  </div>
+
+  <!-- 未完成 -->
+  <div class="card" id="sec-miss">
+    <div class="card-head open" onclick="toggle('miss')">
+      <span class="tag tag-miss">未完成</span>
+      <span class="card-title">今日尚未完成</span>
+      <span class="chevron open" id="chv-miss">▶</span>
+    </div>
+    <div class="card-body open" id="body-miss">
+      <textarea class="full" id="ta-miss" placeholder="記錄今天沒完成的事，明天繼續..."></textarea>
+    </div>
+  </div>
+
+  <!-- 學習 -->
+  <div class="card" id="sec-learn">
+    <div class="card-head open" onclick="toggle('learn')">
+      <span class="tag tag-learn">學習</span>
+      <span class="card-title">今日學習</span>
+      <span class="chevron open" id="chv-learn">▶</span>
+    </div>
+    <div class="card-body open" id="body-learn">
+      <textarea class="full" id="ta-learn" placeholder="今天有什麼收穫或新知？"></textarea>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<div class="footer">
+  <button class="btn-primary" id="btnSubmit" onclick="doSubmit()">送出到 Google 試算表</button>
+  <button class="btn-ghost" onclick="doCopy()">複製資料</button>
+  <div class="url-wrap">
+    <span class="url-label">Apps Script 網址</span>
+    <input type="text" class="url-input" id="scriptUrl" placeholder="https://script.google.com/macros/s/...">
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 日期 ──────────────────────────────────────────
+const now = new Date();
+const wd = ['日','一','二','三','四','五','六'];
+document.getElementById('dateStr').textContent =
+  now.getFullYear() + '.' +
+  String(now.getMonth()+1).padStart(2,'0') + '.' +
+  String(now.getDate()).padStart(2,'0') +
+  '  星期' + wd[now.getDay()];
+
+// ── 載入儲存的網址 ────────────────────────────────
+const savedUrl = localStorage.getItem('scriptUrl');
+if (savedUrl) document.getElementById('scriptUrl').value = savedUrl;
+document.getElementById('scriptUrl').addEventListener('change', e => {
+  localStorage.setItem('scriptUrl', e.target.value.trim());
+});
+
+// ── 折疊 ──────────────────────────────────────────
+function toggle(key) {
+  const body = document.getElementById('body-' + key);
+  const chv  = document.getElementById('chv-' + key);
+  const head = body.previousElementSibling;
+  const open = body.classList.contains('open');
+  body.classList.toggle('open', !open);
+  chv.classList.toggle('open', !open);
+  head.classList.toggle('open', !open);
+}
+
+// ── 新增人員列 ────────────────────────────────────
+function addRow(key, name='', issue='') {
+  const list = document.getElementById('list-' + key);
+  const div  = document.createElement('div');
+  div.className = 'p-row';
+  div.innerHTML = `
+    <input type="text" placeholder="姓名" value="${name}">
+    <textarea placeholder="${key==='new'?'來源 / 備註':'議題'}" rows="1" oninput="autoH(this)">${issue}</textarea>
+    <button class="btn-rm" onclick="rmRow(this,'${key}')">×</button>`;
+  list.appendChild(div);
+  updateStat(key);
+}
+
+function autoH(el) { el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }
+
+function rmRow(btn, key) {
+  btn.closest('.p-row').remove();
+  updateStat(key);
+  const c = document.getElementById('c-' + key);
+  if (c) c.value = document.getElementById('list-' + key).querySelectorAll('.p-row').length;
+}
+
+function syncRows(key, val) {
+  const n    = Math.max(0, parseInt(val)||0);
+  const list = document.getElementById('list-' + key);
+  const curr = list.querySelectorAll('.p-row').length;
+  if (n > curr) for (let i=curr; i<n; i++) addRow(key);
+  else { const rows = list.querySelectorAll('.p-row'); for (let i=n; i<curr; i++) rows[i].remove(); }
+  updateStat(key);
+}
+
+function updateStat(key) {
+  const list = document.getElementById('list-' + key);
+  if (!list) return;
+  const n   = list.querySelectorAll('.p-row').length;
+  const cnt = document.getElementById('cnt-' + key);
+  if (cnt) cnt.textContent = n + (key==='new' ? ' 筆' : ' 人');
+  const s = document.getElementById('s-' + key);
+  if (s) s.textContent = n;
+}
+
+// ── 待辦 ──────────────────────────────────────────
+function addTodo() {
+  const list = document.getElementById('list-todo');
+  const div  = document.createElement('div');
+  div.className = 'todo-row';
+  div.innerHTML = `
+    <input type="checkbox" onchange="this.closest('.todo-row').classList.toggle('done',this.checked);updateTodoCnt()">
+    <input type="text" class="todo-text" placeholder="新增待辦...">
+    <button class="btn-rm" onclick="this.closest('.todo-row').remove();updateTodoCnt()">×</button>`;
+  list.appendChild(div);
+  div.querySelector('.todo-text').focus();
+  updateTodoCnt();
+}
+
+function updateTodoCnt() {
+  const rows  = document.getElementById('list-todo').querySelectorAll('.todo-row');
+  const total = rows.length;
+  const done  = document.getElementById('list-todo').querySelectorAll('.todo-row.done').length;
+  document.getElementById('cnt-todo').textContent = total ? done+'/'+total+' 完成' : '0 項';
+}
+
+// ── 資料收集 ──────────────────────────────────────
+function getRows(key) {
+  return Array.from(document.getElementById('list-'+key).querySelectorAll('.p-row'))
+    .map(r => { const ins=r.querySelectorAll('input,textarea'); return {name:ins[0].value.trim(),issue:ins[1].value.trim()}; })
+    .filter(r => r.name||r.issue);
+}
+
+function getTodos() {
+  return Array.from(document.getElementById('list-todo').querySelectorAll('.todo-row'))
+    .map(r => ({ done: r.querySelector('input[type=checkbox]').checked, text: r.querySelector('.todo-text').value.trim() }))
+    .filter(r => r.text);
+}
+
+function fmt(rows) { return rows.map(r=>r.name+(r.issue?'（'+r.issue+'）':'')).join('、')||'—'; }
+
+function buildData() {
+  const ds = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const nl=getRows('new'), dl=getRows('dl'), pa=getRows('pa'), af=getRows('af'), pc=getRows('pc'), car=getRows('car');
+  const todos = getTodos();
+  const doneT = todos.filter(t=>t.done).map(t=>t.text).join('、')||'—';
+  const missT = [...todos.filter(t=>!t.done).map(t=>t.text), document.getElementById('ta-miss').value.trim()].filter(Boolean).join('、')||'—';
+  return {
+    '日期':ds, '新名單數':nl.length, '新名單':nl.map(r=>r.name).join('、')||'—',
+    '定聯數':dl.length, '定聯':fmt(dl),
+    'PA數':pa.length, 'PA':fmt(pa),
+    'AF數':af.length, 'AF':fmt(af),
+    'PC數':pc.length, 'PC':fmt(pc),
+    '車險數':car.length, '車險':fmt(car),
+    '今日完成':doneT, '未完成':missT,
+    '學習':document.getElementById('ta-learn').value.trim()||'—'
+  };
+}
+
+// ── Toast ─────────────────────────────────────────
+function showToast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  if (type !== 'info') setTimeout(() => t.className='toast', 3500);
+}
+
+// ── 複製 ──────────────────────────────────────────
+function doCopy() {
+  const d = buildData();
+  const headers = ['日期','新名單數','新名單','定聯數','定聯','PA數','PA','AF數','AF','PC數','PC','車險數','車險','今日完成','未完成','學習'];
+  const txt = headers.map(h=>d[h]).join('\t');
+  navigator.clipboard.writeText(txt)
+    .then(()=>showToast('已複製！貼到 Google 試算表即可'))
+    .catch(()=>{ const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showToast('已複製！'); });
+}
+
+// ── 送出 ──────────────────────────────────────────
+async function doSubmit() {
+  const url = document.getElementById('scriptUrl').value.trim();
+  if (!url) { showToast('請填入 Apps Script 部署網址', 'err'); return; }
+
+  const data   = buildData();
+  const params = new URLSearchParams();
+  Object.entries(data).forEach(([k,v]) => params.append(k, v));
+  const fullUrl = url + '?' + params.toString();
+
+  const btn = document.getElementById('btnSubmit');
+  btn.disabled = true; btn.textContent = '送出中...';
+  showToast('送出中...', 'info');
+
+  try {
+    await fetch(fullUrl, { method:'GET', mode:'no-cors' });
+    showToast('已送出！請確認試算表是否新增一列 ✓');
+  } catch(err) {
+    showToast('網路錯誤：' + err.message, 'err');
+  }
+  btn.disabled = false; btn.textContent = '送出到 Google 試算表';
+}
+
+// ── 初始化 ────────────────────────────────────────
+addTodo();
+</script>
+</body>
+</html>
